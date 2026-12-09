@@ -61,6 +61,25 @@ input:focus-visible {
     margin-top: 0.5rem;
 }
 
+.location-popup {
+    width: min(24rem, calc(100% - 2rem));
+    padding: 1.25rem;
+    border: 1px solid #c9dcee;
+    border-radius: 0.75rem;
+    color: #17283e;
+    background: #fff;
+    box-shadow: 0 0.75rem 2rem rgb(23 40 62 / 22%);
+}
+
+.location-popup h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.125rem;
+}
+
+.location-popup p {
+    margin: 0;
+}
+
 .current-weather {
     margin-top: 0.75rem;
     padding: 1rem;

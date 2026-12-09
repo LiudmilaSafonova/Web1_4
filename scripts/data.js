@@ -15,6 +15,12 @@ const weatherConditions = [
     { codes: [96, 99], description: 'Гроза с градом' }
 ];
 
+function getCurrentLocation() {
+    return new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 10000 });
+    });
+}
+
 async function searchCities(name, signal) {
     const url = new URL('https://geocoding-api.open-meteo.com/v1/search');
     url.search = new URLSearchParams({ name, language: 'ru', count: 8 });
