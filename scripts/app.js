@@ -24,9 +24,34 @@ locationError.id = 'location-error';
 locationError.className = 'location-error';
 locationError.setAttribute('role', 'status');
 
+const temperatureOutput = document.createElement('output');
+
 let matchingCities = null;
 let searchTimer;
 let searchController;
+let temperatureController = null;
+
+async function showTemperature(city) {
+    if (temperatureController) {
+        return;
+    }
+
+    temperatureController = new AbortController();
+    const signal = temperatureController.signal;
+    temperatureOutput.textContent = 'Загружаем температуру…';
+
+    try {
+        const temperature = await fetchCurrentTemperature(city, signal);
+        if (!signal.aborted) {
+            temperatureOutput.textContent = `${city.name}: сейчас ${Math.round(temperature)} °C`;
+        }
+    } catch {
+        if (!signal.aborted) {
+            temperatureController = null;
+            temperatureOutput.textContent = 'Не удалось загрузить температуру.';
+        }
+    }
+}
 
 function validateLocation() {
     const name = locationInput.value.trim().toLowerCase();
@@ -35,11 +60,15 @@ function validateLocation() {
     }
 
     const exactNames = matchingCities?.filter((city) => city.name.toLowerCase() === name);
-    const selected = matchingCities?.some((city) => city.label.toLowerCase() === name);
-    const valid = selected || exactNames?.length === 1;
+    const selected = matchingCities?.find((city) => city.label.toLowerCase() === name);
+    const city = selected ?? (exactNames?.length === 1 ? exactNames[0] : undefined);
 
-    locationError.textContent = valid ? '' : 'Выберите город из списка.';
-    locationInput.setAttribute('aria-invalid', String(!valid));
+    locationError.textContent = city ? '' : 'Выберите город из списка.';
+    locationInput.setAttribute('aria-invalid', String(!city));
+
+    if (city) {
+        showTemperature(city);
+    }
 }
 
 locationInput.addEventListener('blur', validateLocation);
@@ -47,12 +76,17 @@ locationInput.addEventListener('blur', validateLocation);
 locationInput.addEventListener('input', () => {
     clearTimeout(searchTimer);
     searchController?.abort();
+    temperatureController?.abort();
+    temperatureController = null;
 
     locationError.textContent = '';
     locationInput.removeAttribute('aria-invalid');
+    temperatureOutput.textContent = '';
 
     const name = locationInput.value.trim();
-    if (matchingCities?.some((city) => city.label === name)) {
+    const selected = matchingCities?.find((city) => city.label === name);
+    if (selected) {
+        showTemperature(selected);
         return;
     }
 
@@ -90,5 +124,5 @@ locationInput.addEventListener('input', () => {
     }, 300);
 });
 
-weather.append(heading, locationLabel, locationInput, cityOptions, locationError);
+weather.append(heading, locationLabel, locationInput, cityOptions, locationError, temperatureOutput);
 document.body.append(weather);
