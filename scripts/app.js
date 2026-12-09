@@ -24,31 +24,112 @@ locationError.id = 'location-error';
 locationError.className = 'location-error';
 locationError.setAttribute('role', 'status');
 
-const temperatureOutput = document.createElement('output');
+const forecastStatus = document.createElement('output');
+
+const currentWeather = document.createElement('section');
+currentWeather.className = 'current-weather';
+currentWeather.hidden = true;
+
+const currentHeading = document.createElement('h2');
+const currentTemperatureDisplay = document.createElement('strong');
+currentTemperatureDisplay.className = 'current-temperature';
+const currentTemperatureValue = document.createElement('span');
+const currentTemperatureUnit = document.createElement('span');
+currentTemperatureUnit.className = 'temperature-unit';
+currentTemperatureUnit.textContent = '°C';
+currentTemperatureDisplay.append(currentTemperatureValue, currentTemperatureUnit);
+
+const currentConditionText = document.createElement('p');
+currentWeather.append(currentHeading, currentTemperatureDisplay, currentConditionText);
+
+const forecastList = document.createElement('ul');
+forecastList.className = 'forecast-list';
+forecastList.setAttribute('aria-label', 'Прогноз по дням');
+
+const forecastPeriods = [
+    { field: 'daytime', label: 'Днём' },
+    { field: 'nighttime', label: 'Ночью' }
+];
+const forecastHeadings = document.createElement('li');
+forecastHeadings.className = 'forecast-headings';
+forecastHeadings.setAttribute('aria-hidden', 'true');
+
+for (const { label } of forecastPeriods) {
+    const columnHeading = document.createElement('span');
+    columnHeading.textContent = label;
+    forecastHeadings.append(columnHeading);
+}
+
+const dateFormat = new Intl.DateTimeFormat('ru-RU', {
+    day: '2-digit',
+    month: '2-digit',
+    timeZone: 'UTC'
+});
+const weekdayFormat = new Intl.DateTimeFormat('ru-RU', { weekday: 'long', timeZone: 'UTC' });
 
 let matchingCities = null;
 let searchTimer;
 let searchController;
-let temperatureController = null;
+let forecastController = null;
 
-async function showTemperature(city) {
-    if (temperatureController) {
+function formatTemperature(value) {
+    return Number.isFinite(value) ? `${Math.round(value)}°` : '—';
+}
+
+function createForecastCard(day, index) {
+    const card = document.createElement('li');
+    card.className = 'forecast-card';
+
+    const date = new Date(day.date);
+    const header = document.createElement('div');
+    header.className = 'forecast-date';
+
+    const dateLabel = document.createElement('time');
+    dateLabel.dateTime = day.date;
+    dateLabel.textContent = dateFormat.format(date);
+
+    const title = document.createElement('span');
+    title.textContent = ['Сегодня', 'Завтра'][index] ?? weekdayFormat.format(date);
+    header.append(dateLabel, title);
+    card.append(header);
+
+    for (const { field, label } of forecastPeriods) {
+        const period = document.createElement('div');
+        period.className = 'forecast-period';
+        const periodLabel = document.createElement('span');
+        periodLabel.textContent = label;
+        const temperature = document.createElement('strong');
+        temperature.textContent = formatTemperature(day[field]);
+        period.append(periodLabel, temperature);
+        card.append(period);
+    }
+
+    return card;
+}
+
+async function showForecast(city) {
+    if (forecastController) {
         return;
     }
 
-    temperatureController = new AbortController();
-    const signal = temperatureController.signal;
-    temperatureOutput.textContent = 'Загружаем температуру…';
+    forecastController = new AbortController();
+    const signal = forecastController.signal;
+    forecastStatus.textContent = 'Загружаем прогноз…';
 
     try {
-        const temperature = await fetchCurrentTemperature(city, signal);
+        const { currentTemperature, currentCondition, days } = await fetchForecast(city, signal);
         if (!signal.aborted) {
-            temperatureOutput.textContent = `${city.name}: сейчас ${Math.round(temperature)} °C`;
+            forecastList.replaceChildren(forecastHeadings, ...days.map(createForecastCard));
+            currentHeading.textContent = `${city.name} · Сейчас`;
+            currentTemperatureValue.textContent = String(Math.round(currentTemperature));
+            currentConditionText.textContent = currentCondition;
+            currentWeather.hidden = false;
+            forecastStatus.textContent = '';
         }
     } catch {
         if (!signal.aborted) {
-            temperatureController = null;
-            temperatureOutput.textContent = 'Не удалось загрузить температуру.';
+            forecastController = null;
+            forecastStatus.textContent = 'Не удалось загрузить прогноз.';
         }
     }
 }
@@ -67,7 +148,7 @@ function validateLocation() {
     locationInput.setAttribute('aria-invalid', String(!city));
 
     if (city) {
-        showTemperature(city);
+        showForecast(city);
     }
 }
 
@@ -76,17 +157,19 @@ locationInput.addEventListener('blur', validateLocation);
 locationInput.addEventListener('input', () => {
     clearTimeout(searchTimer);
     searchController?.abort();
-    temperatureController?.abort();
-    temperatureController = null;
+    forecastController?.abort();
+    forecastController = null;
 
     locationError.textContent = '';
     locationInput.removeAttribute('aria-invalid');
-    temperatureOutput.textContent = '';
+    forecastStatus.textContent = '';
+    currentWeather.hidden = true;
+    forecastList.replaceChildren();
 
     const name = locationInput.value.trim();
     const selected = matchingCities?.find((city) => city.label === name);
     if (selected) {
-        showTemperature(selected);
+        showForecast(selected);
         return;
     }
 
@@ -124,5 +207,5 @@ locationInput.addEventListener('input', () => {
     }, 300);
 });
 
-weather.append(heading, locationLabel, locationInput, cityOptions, locationError, temperatureOutput);
+weather.append(heading, locationLabel, locationInput, cityOptions, locationError, forecastStatus, currentWeather, forecastList);
 document.body.append(weather);
