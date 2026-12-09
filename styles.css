@@ -1,0 +1,53 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 1rem;
+    color: #17283e;
+    background: #eaf3fb;
+    font-family: system-ui, sans-serif;
+}
+
+.weather {
+    width: min(100%, 30rem);
+    padding: clamp(1.25rem, 5vw, 2.5rem);
+    border: 1px solid #d5e2ef;
+    border-radius: 1rem;
+    background: #fff;
+}
+
+h1 {
+    margin: 0 0 1.5rem;
+    font-size: clamp(1.5rem, 6vw, 2rem);
+    line-height: 1.2;
+}
+
+label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+}
+
+input {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #8296ab;
+    border-radius: 0.5rem;
+    color: inherit;
+    background: #fff;
+    font: inherit;
+}
+
+input::placeholder {
+    color: #5b6d82;
+}
+
+input:focus-visible {
+    outline: 2px solid #2467a4;
+    outline-offset: 2px;
+}
