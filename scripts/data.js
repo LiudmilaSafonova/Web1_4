@@ -1,10 +1,18 @@
-const cities = [
-    { name: 'Владивосток', latitude: 43.1155, longitude: 131.8855 },
-    { name: 'Екатеринбург', latitude: 56.8389, longitude: 60.6057 },
-    { name: 'Казань', latitude: 55.7887, longitude: 49.1221 },
-    { name: 'Калининград', latitude: 54.7065, longitude: 20.5110 },
-    { name: 'Москва', latitude: 55.7558, longitude: 37.6176 },
-    { name: 'Нижний Новгород', latitude: 56.3269, longitude: 44.0059 },
-    { name: 'Новосибирск', latitude: 55.0084, longitude: 82.9357 },
-    { name: 'Санкт-Петербург', latitude: 59.9343, longitude: 30.3351 }
-];
+async function searchCities(name, signal) {
+    const url = new URL('https://geocoding-api.open-meteo.com/v1/search');
+    url.search = new URLSearchParams({ name, language: 'ru', count: 8 });
+
+    const response = await fetch(url, { signal });
+    if (!response.ok) {
+        throw new Error(`Open-Meteo HTTP ${response.status}`);
+    }
+
+    const data = await response.json();
+    return (data.results ?? [])
+        .filter((city) => city.feature_code?.startsWith('P'))
+        .map((city) => {
+            const region = city.admin1 === city.name ? '' : city.admin1;
+            const label = [city.name, region, city.country].filter(Boolean).join(', ');
+            return { id: city.id, name: city.name, latitude: city.latitude, longitude: city.longitude, label };
+        });
+}
