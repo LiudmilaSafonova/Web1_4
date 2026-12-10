@@ -33,8 +33,18 @@ label {
     font-weight: 600;
 }
 
-input {
+.location-controls {
+    --control-size: 3rem;
+    display: grid;
+    grid-template-columns: var(--control-size) minmax(0, 1fr);
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.location-controls input {
     width: 100%;
+    min-width: 0;
+    min-height: var(--control-size);
     padding: 0.75rem;
     border: 1px solid #8296ab;
     border-radius: 0.5rem;
@@ -47,7 +57,8 @@ input::placeholder {
     color: #5b6d82;
 }
 
-input:focus-visible {
+input:focus-visible,
+.refresh-button:focus-visible {
     outline: 2px solid #2467a4;
     outline-offset: 2px;
 }
@@ -82,14 +93,27 @@ input:focus-visible {
 
 .location-popup button,
 .refresh-button {
-    margin-top: 0.75rem;
-    padding: 0.5rem 0.75rem;
     border: 1px solid #8296ab;
     border-radius: 0.5rem;
     color: inherit;
     background: #e9f3fd;
     font: inherit;
     cursor: pointer;
+}
+
+.location-popup button {
+    margin-top: 0.75rem;
+    padding: 0.5rem 0.75rem;
+}
+
+.refresh-button {
+    display: grid;
+    place-items: center;
+    width: var(--control-size);
+    height: var(--control-size);
+    padding: 0;
+    font-size: 1.75rem;
+    line-height: 1;
 }
 
 .refresh-button:disabled {
@@ -223,10 +247,6 @@ input:focus-visible {
 
     h1 {
         margin-bottom: 1rem;
-    }
-
-    input {
-        min-height: 2.75rem;
     }
 
     .location-popup {

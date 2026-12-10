@@ -27,8 +27,14 @@ locationError.setAttribute('role', 'status');
 const refreshButton = document.createElement('button');
 refreshButton.className = 'refresh-button';
 refreshButton.type = 'button';
-refreshButton.textContent = 'Обновить';
+refreshButton.textContent = '↻';
+refreshButton.title = 'Обновить прогноз';
+refreshButton.setAttribute('aria-label', 'Обновить прогноз');
 refreshButton.disabled = true;
+
+const locationControls = document.createElement('div');
+locationControls.className = 'location-controls';
+locationControls.append(refreshButton, locationInput);
 
 const forecastStatus = document.createElement('output');
 forecastStatus.className = 'forecast-status';
@@ -304,7 +310,7 @@ async function showCurrentLocation() {
     showLocationPopup(coords);
 }
 
-weather.append(heading, locationLabel, locationInput, cityOptions, locationError, refreshButton, forecastStatus,
+weather.append(heading, locationLabel, locationControls, cityOptions, locationError, forecastStatus,
     currentWeather, forecastList);
 document.body.append(weather);
 showCurrentLocation();
