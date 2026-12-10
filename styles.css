@@ -44,7 +44,7 @@ label {
 .location-controls {
     --control-size: 3rem;
     display: grid;
-    grid-template-columns: repeat(2, var(--control-size)) minmax(0, 1fr);
+    grid-template-columns: var(--control-size) minmax(0, 1fr) var(--control-size);
     align-items: center;
     gap: 0.5rem;
 }

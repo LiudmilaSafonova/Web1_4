@@ -62,7 +62,7 @@ favoriteButton.setAttribute('aria-label', 'Избранный город');
 
 const locationControls = document.createElement('div');
 locationControls.className = 'location-controls';
-locationControls.append(refreshButton, favoriteButton, locationInput);
+locationControls.append(refreshButton, locationInput, favoriteButton);
 
 const forecastStatus = document.createElement('output');
 forecastStatus.className = 'forecast-status';
