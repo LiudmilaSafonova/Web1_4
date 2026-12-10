@@ -119,6 +119,11 @@ function getCityKey({ id, latitude, longitude }) {
     return Number.isInteger(id) ? id : `${latitude},${longitude}`;
 }
 
+function getLocationInputValue({ label, locality, latitude, longitude }) {
+    return label || (typeof locality === 'string' && locality) ||
+        `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+}
+
 function updateFavoriteButton() {
     const hasCity = Boolean(forecastLocation?.label);
     const isFavorite = hasCity && favoriteCities.has(getCityKey(forecastLocation));
@@ -336,6 +341,12 @@ locationInput.addEventListener('input', () => {
 });
 
 async function showLocationPopup(coords) {
+    const location = {
+        name: 'Текущее местоположение',
+        latitude: coords.latitude,
+        longitude: coords.longitude
+    };
+
     const popup = document.createElement('section');
     popup.className = 'location-popup';
     popup.setAttribute('popover', 'auto');
@@ -362,12 +373,8 @@ async function showLocationPopup(coords) {
         clearLocationResults();
         matchingCities = null;
         cityOptions.replaceChildren();
-        locationInput.value = '';
-        showForecast({
-            name: 'Текущее местоположение',
-            latitude: coords.latitude,
-            longitude: coords.longitude
-        });
+        locationInput.value = getLocationInputValue(location);
+        showForecast(location);
     });
 
     const closeButton = document.createElement('button');
@@ -385,8 +392,13 @@ async function showLocationPopup(coords) {
 
     try {
         const locality = await findLocality(coords);
-        if (locality) {
-            message.textContent = locality;
+        if (typeof locality === 'string' && locality.trim()) {
+            location.locality = locality.trim();
+            message.textContent = location.locality;
+            if (forecastLocation === location) {
+                locationInput.value = getLocationInputValue(location);
+                saveLocation(location);
+            }
         }
     } catch {
         // Если название недоступно, в окошке остаются координаты.
@@ -426,7 +438,7 @@ weather.append(weatherHeader, favoritesPanel, locationLabel, locationControls, c
 document.body.append(weather);
 
 if (forecastLocation) {
-    locationInput.value = typeof forecastLocation.label === 'string' ? forecastLocation.label : '';
+    locationInput.value = getLocationInputValue(forecastLocation);
     showForecast(forecastLocation);
 } else {
     showCurrentLocation();
