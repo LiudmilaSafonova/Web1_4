@@ -84,7 +84,7 @@ let matchingCities = null;
 let searchTimer;
 let searchController;
 let forecastController = null;
-let forecastLocation = null;
+let forecastLocation = loadSavedLocation();
 
 function formatTemperature(value) {
     return Number.isFinite(value) ? `${Math.round(value)}°` : '—';
@@ -126,7 +126,10 @@ async function showForecast(location) {
         return;
     }
 
-    forecastLocation = location;
+    if (forecastLocation !== location) {
+        forecastLocation = location;
+        saveLocation(location);
+    }
     const controller = new AbortController();
     forecastController = controller;
     const { signal } = controller;
@@ -313,4 +316,10 @@ async function showCurrentLocation() {
 weather.append(heading, locationLabel, locationControls, cityOptions, locationError, forecastStatus,
     currentWeather, forecastList);
 document.body.append(weather);
-showCurrentLocation();
+
+if (forecastLocation) {
+    locationInput.value = typeof forecastLocation.label === 'string' ? forecastLocation.label : '';
+    showForecast(forecastLocation);
+} else {
+    showCurrentLocation();
+}

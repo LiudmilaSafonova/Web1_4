@@ -15,6 +15,30 @@ const weatherConditions = [
     { codes: [96, 99], description: 'Гроза с градом' }
 ];
 
+const locationStorageKey = 'web1_4.location';
+
+function loadSavedLocation() {
+    try {
+        const location = JSON.parse(localStorage.getItem(locationStorageKey));
+        if (typeof location?.name === 'string' && location.name.trim() &&
+            Number.isFinite(location.latitude) && Math.abs(location.latitude) <= 90 &&
+            Number.isFinite(location.longitude) && Math.abs(location.longitude) <= 180) {
+            return location;
+        }
+    } catch {
+        // Если сохранённая локация недоступна, приложение запросит геолокацию.
+    }
+    return null;
+}
+
+function saveLocation(location) {
+    try {
+        localStorage.setItem(locationStorageKey, JSON.stringify(location));
+    } catch {
+        // Прогноз можно загрузить и при недоступном хранилище.
+    }
+}
+
 function getCurrentLocation() {
     return new Promise((resolve, reject) => {
         navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 10000 });
