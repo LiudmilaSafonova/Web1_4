@@ -80,7 +80,8 @@ input:focus-visible {
     margin: 0;
 }
 
-.location-popup button {
+.location-popup button,
+.refresh-button {
     margin-top: 0.75rem;
     padding: 0.5rem 0.75rem;
     border: 1px solid #8296ab;
@@ -89,6 +90,16 @@ input:focus-visible {
     background: #e9f3fd;
     font: inherit;
     cursor: pointer;
+}
+
+.refresh-button:disabled {
+    opacity: 0.65;
+    cursor: default;
+}
+
+.forecast-status:not(:empty) {
+    display: block;
+    margin-top: 0.5rem;
 }
 
 .current-weather {

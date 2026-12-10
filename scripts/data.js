@@ -65,7 +65,7 @@ async function fetchForecast({ latitude, longitude }, signal) {
         timezone: 'auto'
     });
 
-    const response = await fetch(url, { signal });
+    const response = await fetch(url, { signal, cache: 'no-store' });
     if (!response.ok) {
         throw new Error(`Open-Meteo HTTP ${response.status}`);
     }

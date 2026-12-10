@@ -24,7 +24,14 @@ locationError.id = 'location-error';
 locationError.className = 'location-error';
 locationError.setAttribute('role', 'status');
 
+const refreshButton = document.createElement('button');
+refreshButton.className = 'refresh-button';
+refreshButton.type = 'button';
+refreshButton.textContent = 'Обновить';
+refreshButton.disabled = true;
+
 const forecastStatus = document.createElement('output');
+forecastStatus.className = 'forecast-status';
 
 const currentWeather = document.createElement('section');
 currentWeather.className = 'current-weather';
@@ -71,6 +78,7 @@ let matchingCities = null;
 let searchTimer;
 let searchController;
 let forecastController = null;
+let forecastLocation = null;
 
 function formatTemperature(value) {
     return Number.isFinite(value) ? `${Math.round(value)}°` : '—';
@@ -112,8 +120,11 @@ async function showForecast(location) {
         return;
     }
 
-    forecastController = new AbortController();
-    const signal = forecastController.signal;
+    forecastLocation = location;
+    const controller = new AbortController();
+    forecastController = controller;
+    const { signal } = controller;
+    refreshButton.disabled = true;
     forecastStatus.textContent = 'Загружаем прогноз…';
 
     try {
@@ -128,11 +139,23 @@ async function showForecast(location) {
         }
     } catch {
         if (!signal.aborted) {
+            forecastStatus.textContent = currentWeather.hidden
+                ? 'Не удалось загрузить прогноз.'
+                : 'Не удалось обновить прогноз.';
+        }
+    } finally {
+        if (forecastController === controller) {
             forecastController = null;
-            forecastStatus.textContent = 'Не удалось загрузить прогноз.';
+            refreshButton.disabled = false;
         }
     }
 }
+
+refreshButton.addEventListener('click', () => {
+    if (forecastLocation) {
+        showForecast(forecastLocation);
+    }
+});
 
 function validateLocation() {
     const name = locationInput.value.trim().toLowerCase();
@@ -147,7 +170,7 @@ function validateLocation() {
     locationError.textContent = city ? '' : 'Выберите город из списка.';
     locationInput.setAttribute('aria-invalid', String(!city));
 
-    if (city) {
+    if (city && (city !== forecastLocation || currentWeather.hidden)) {
         showForecast(city);
     }
 }
@@ -159,6 +182,8 @@ locationInput.addEventListener('input', () => {
     searchController?.abort();
     forecastController?.abort();
     forecastController = null;
+    forecastLocation = null;
+    refreshButton.disabled = true;
 
     locationError.textContent = '';
     locationInput.removeAttribute('aria-invalid');
@@ -279,6 +304,7 @@ async function showCurrentLocation() {
     showLocationPopup(coords);
 }
 
-weather.append(heading, locationLabel, locationInput, cityOptions, locationError, forecastStatus, currentWeather, forecastList);
+weather.append(heading, locationLabel, locationInput, cityOptions, locationError, refreshButton, forecastStatus,
+    currentWeather, forecastList);
 document.body.append(weather);
 showCurrentLocation();
