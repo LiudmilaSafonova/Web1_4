@@ -107,7 +107,7 @@ function createForecastCard(day, index) {
     return card;
 }
 
-async function showForecast(city) {
+async function showForecast(location) {
     if (forecastController) {
         return;
     }
@@ -117,10 +117,10 @@ async function showForecast(city) {
     forecastStatus.textContent = 'Загружаем прогноз…';
 
     try {
-        const { currentTemperature, currentCondition, days } = await fetchForecast(city, signal);
+        const { currentTemperature, currentCondition, days } = await fetchForecast(location, signal);
         if (!signal.aborted) {
             forecastList.replaceChildren(forecastHeadings, ...days.map(createForecastCard));
-            currentHeading.textContent = `${city.name} · Сейчас`;
+            currentHeading.textContent = `${location.name} · Сейчас`;
             currentTemperatureValue.textContent = String(Math.round(currentTemperature));
             currentConditionText.textContent = currentCondition;
             currentWeather.hidden = false;
@@ -268,7 +268,15 @@ async function showCurrentLocation() {
         return;
     }
 
-    showLocationPopup(position.coords);
+    const { coords } = position;
+    if (!locationInput.value.trim()) {
+        showForecast({
+            name: 'Текущее местоположение',
+            latitude: coords.latitude,
+            longitude: coords.longitude
+        });
+    }
+    showLocationPopup(coords);
 }
 
 weather.append(heading, locationLabel, locationInput, cityOptions, locationError, forecastStatus, currentWeather, forecastList);
