@@ -207,49 +207,68 @@ locationInput.addEventListener('input', () => {
     }, 300);
 });
 
-async function showCurrentLocation() {
+async function showLocationPopup(coords) {
     const popup = document.createElement('section');
     popup.className = 'location-popup';
     popup.setAttribute('popover', 'auto');
     popup.setAttribute('role', 'dialog');
     popup.setAttribute('aria-labelledby', 'geolocation-heading');
     popup.setAttribute('aria-describedby', 'geolocation-status');
-    popup.tabIndex = -1;
 
     const title = document.createElement('h2');
     title.id = 'geolocation-heading';
-    title.textContent = 'Текущее местоположение';
+    title.textContent = 'Ваше местоположение';
 
     const message = document.createElement('p');
     message.id = 'geolocation-status';
     message.setAttribute('role', 'status');
-    message.textContent = 'Определяем местоположение…';
+    const latitude = coords.latitude.toFixed(4);
+    const longitude = coords.longitude.toFixed(4);
+    message.textContent = `Широта ${latitude}°, долгота ${longitude}°.`;
 
-    popup.append(title, message);
+    const closeButton = document.createElement('button');
+    closeButton.type = 'button';
+    closeButton.textContent = 'Закрыть';
+    closeButton.addEventListener('click', () => popup.remove());
+
+    popup.append(title, message, closeButton);
     document.body.append(popup);
     popup.showPopover?.();
-    popup.focus();
 
+    try {
+        const locality = await findLocality(coords);
+        if (locality) {
+            message.textContent = locality;
+        }
+    } catch {
+        // Если название недоступно, в окошке остаются координаты.
+    }
+}
+
+async function showCurrentLocation() {
     if (!window.isSecureContext) {
-        message.textContent = 'Геолокация доступна через HTTPS или localhost. Можно указать город вручную.';
+        locationError.textContent = 'Геолокация доступна через HTTPS или localhost. Можно указать город вручную.';
         return;
     }
 
     if (!navigator.geolocation) {
-        message.textContent = 'Геолокация недоступна. Укажите город вручную.';
+        locationError.textContent = 'Геолокация недоступна. Укажите город вручную.';
         return;
     }
 
+    let position;
     try {
-        const { coords } = await getCurrentLocation();
-        const latitude = coords.latitude.toFixed(4);
-        const longitude = coords.longitude.toFixed(4);
-        message.textContent = `Широта ${latitude}°, долгота ${longitude}°.`;
+        position = await getCurrentLocation();
     } catch (error) {
-        message.textContent = error.code === 1
-            ? 'Доступ к геолокации отклонён. Укажите город вручную.'
-            : 'Не удалось определить местоположение. Укажите город вручную.';
+        if (!locationInput.value.trim()) {
+            locationError.textContent = error.code === 1
+                ? 'Доступ к геолокации отклонён. Укажите город вручную.'
+                : 'Не удалось определить местоположение. Укажите город вручную.';
+        }
+        return;
     }
+
+    showLocationPopup(position.coords);
 }
 
 weather.append(heading, locationLabel, locationInput, cityOptions, locationError, forecastStatus, currentWeather, forecastList);

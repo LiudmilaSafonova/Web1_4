@@ -80,6 +80,17 @@ input:focus-visible {
     margin: 0;
 }
 
+.location-popup button {
+    margin-top: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #8296ab;
+    border-radius: 0.5rem;
+    color: inherit;
+    background: #e9f3fd;
+    font: inherit;
+    cursor: pointer;
+}
+
 .current-weather {
     margin-top: 0.75rem;
     padding: 1rem;
