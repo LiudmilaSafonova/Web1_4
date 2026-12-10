@@ -21,6 +21,19 @@ function getCurrentLocation() {
     });
 }
 
+async function findLocality({ latitude, longitude }) {
+    const url = new URL('https://api.bigdatacloud.net/data/reverse-geocode-client');
+    url.search = new URLSearchParams({ latitude, longitude, localityLanguage: 'ru' });
+
+    const response = await fetch(url);
+    if (!response.ok) {
+        throw new Error(`BigDataCloud HTTP ${response.status}`);
+    }
+
+    const { city, locality } = await response.json();
+    return city || locality;
+}
+
 async function searchCities(name, signal) {
     const url = new URL('https://geocoding-api.open-meteo.com/v1/search');
     url.search = new URLSearchParams({ name, language: 'ru', count: 8 });
