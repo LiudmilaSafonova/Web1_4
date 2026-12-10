@@ -16,27 +16,50 @@ const weatherConditions = [
 ];
 
 const locationStorageKey = 'web1_4.location';
+const favoritesStorageKey = 'web1_4.favoriteCities';
 
-function loadSavedLocation() {
+function readStorage(key) {
     try {
-        const location = JSON.parse(localStorage.getItem(locationStorageKey));
-        if (typeof location?.name === 'string' && location.name.trim() &&
-            Number.isFinite(location.latitude) && Math.abs(location.latitude) <= 90 &&
-            Number.isFinite(location.longitude) && Math.abs(location.longitude) <= 180) {
-            return location;
-        }
+        return JSON.parse(localStorage.getItem(key));
     } catch {
-        // Если сохранённая локация недоступна, приложение запросит геолокацию.
+        return null;
     }
-    return null;
 }
 
-function saveLocation(location) {
+function writeStorage(key, value) {
     try {
-        localStorage.setItem(locationStorageKey, JSON.stringify(location));
+        localStorage.setItem(key, JSON.stringify(value));
     } catch {
         // Прогноз можно загрузить и при недоступном хранилище.
     }
+}
+
+function isValidLocation(location) {
+    return typeof location?.name === 'string' && location.name.trim() !== '' &&
+        (location.label === undefined || typeof location.label === 'string') &&
+        Number.isFinite(location.latitude) && Math.abs(location.latitude) <= 90 &&
+        Number.isFinite(location.longitude) && Math.abs(location.longitude) <= 180;
+}
+
+function loadSavedLocation() {
+    const location = readStorage(locationStorageKey);
+    return isValidLocation(location) ? location : null;
+}
+
+function saveLocation(location) {
+    writeStorage(locationStorageKey, location);
+}
+
+function loadFavoriteCities() {
+    const cities = readStorage(favoritesStorageKey);
+    if (!Array.isArray(cities)) {
+        return [];
+    }
+    return cities.filter((city) => isValidLocation(city) && typeof city.label === 'string' && city.label.trim() !== '');
+}
+
+function saveFavoriteCities(cities) {
+    writeStorage(favoritesStorageKey, cities);
 }
 
 function getCurrentLocation() {

@@ -4,6 +4,29 @@ weather.className = 'weather';
 const heading = document.createElement('h1');
 heading.textContent = 'Прогноз погоды';
 
+const favoritesButton = document.createElement('button');
+favoritesButton.className = 'favorites-button';
+favoritesButton.type = 'button';
+favoritesButton.textContent = 'Избранное';
+favoritesButton.setAttribute('aria-controls', 'favorites-panel');
+favoritesButton.setAttribute('aria-expanded', 'false');
+
+const weatherHeader = document.createElement('header');
+weatherHeader.className = 'weather-header';
+weatherHeader.append(heading, favoritesButton);
+
+const favoritesPanel = document.createElement('section');
+favoritesPanel.id = 'favorites-panel';
+favoritesPanel.className = 'favorites-panel';
+favoritesPanel.setAttribute('aria-label', 'Избранные города');
+favoritesPanel.hidden = true;
+
+const favoritesEmpty = document.createElement('p');
+favoritesEmpty.textContent = 'Пока нет избранных городов.';
+
+const favoritesList = document.createElement('ul');
+favoritesPanel.append(favoritesEmpty, favoritesList);
+
 const locationInput = document.createElement('input');
 locationInput.id = 'location';
 locationInput.name = 'location';
@@ -32,9 +55,14 @@ refreshButton.title = 'Обновить прогноз';
 refreshButton.setAttribute('aria-label', 'Обновить прогноз');
 refreshButton.disabled = true;
 
+const favoriteButton = document.createElement('button');
+favoriteButton.className = 'favorite-button';
+favoriteButton.type = 'button';
+favoriteButton.setAttribute('aria-label', 'Избранный город');
+
 const locationControls = document.createElement('div');
 locationControls.className = 'location-controls';
-locationControls.append(refreshButton, locationInput);
+locationControls.append(refreshButton, favoriteButton, locationInput);
 
 const forecastStatus = document.createElement('output');
 forecastStatus.className = 'forecast-status';
@@ -85,6 +113,66 @@ let searchTimer;
 let searchController;
 let forecastController = null;
 let forecastLocation = loadSavedLocation();
+const favoriteCities = new Map(loadFavoriteCities().map((city) => [getCityKey(city), city]));
+
+function getCityKey({ id, latitude, longitude }) {
+    return Number.isInteger(id) ? id : `${latitude},${longitude}`;
+}
+
+function updateFavoriteButton() {
+    const hasCity = Boolean(forecastLocation?.label);
+    const isFavorite = hasCity && favoriteCities.has(getCityKey(forecastLocation));
+    favoriteButton.disabled = !hasCity;
+    favoriteButton.textContent = isFavorite ? '★' : '☆';
+    favoriteButton.title = isFavorite ? 'Убрать из избранного' : 'Добавить в избранное';
+    favoriteButton.setAttribute('aria-pressed', String(isFavorite));
+}
+
+function setFavoritesOpen(open) {
+    favoritesPanel.hidden = !open;
+    favoritesButton.setAttribute('aria-expanded', String(open));
+}
+
+function renderFavorites() {
+    favoritesEmpty.hidden = favoriteCities.size > 0;
+    favoritesList.replaceChildren();
+
+    for (const city of favoriteCities.values()) {
+        const item = document.createElement('li');
+        const cityButton = document.createElement('button');
+        cityButton.type = 'button';
+        cityButton.textContent = city.label;
+        cityButton.addEventListener('click', () => {
+            clearLocationResults();
+            matchingCities = null;
+            cityOptions.replaceChildren();
+            locationInput.value = city.label;
+            setFavoritesOpen(false);
+            favoritesButton.focus();
+            showForecast(city);
+        });
+        item.append(cityButton);
+        favoritesList.append(item);
+    }
+}
+
+favoritesButton.addEventListener('click', () => setFavoritesOpen(favoritesPanel.hidden));
+
+favoriteButton.addEventListener('click', () => {
+    if (!forecastLocation?.label) {
+        return;
+    }
+
+    const key = getCityKey(forecastLocation);
+    if (favoriteCities.has(key)) {
+        favoriteCities.delete(key);
+    } else {
+        favoriteCities.set(key, forecastLocation);
+    }
+    saveFavoriteCities([...favoriteCities.values()]);
+    updateFavoriteButton();
+    renderFavorites();
+});
 
 function formatTemperature(value) {
     return Number.isFinite(value) ? `${Math.round(value)}°` : '—';
@@ -129,6 +217,7 @@ async function showForecast(location) {
     if (forecastLocation !== location) {
         forecastLocation = location;
         saveLocation(location);
+        updateFavoriteButton();
     }
     const controller = new AbortController();
     forecastController = controller;
@@ -184,21 +273,26 @@ function validateLocation() {
     }
 }
 
-locationInput.addEventListener('blur', validateLocation);
-
-locationInput.addEventListener('input', () => {
+function clearLocationResults() {
     clearTimeout(searchTimer);
     searchController?.abort();
     forecastController?.abort();
     forecastController = null;
     forecastLocation = null;
     refreshButton.disabled = true;
+    updateFavoriteButton();
 
     locationError.textContent = '';
     locationInput.removeAttribute('aria-invalid');
     forecastStatus.textContent = '';
     currentWeather.hidden = true;
     forecastList.replaceChildren();
+}
+
+locationInput.addEventListener('blur', validateLocation);
+
+locationInput.addEventListener('input', () => {
+    clearLocationResults();
 
     const name = locationInput.value.trim();
     const selected = matchingCities?.find((city) => city.label === name);
@@ -313,8 +407,10 @@ async function showCurrentLocation() {
     showLocationPopup(coords);
 }
 
-weather.append(heading, locationLabel, locationControls, cityOptions, locationError, forecastStatus,
-    currentWeather, forecastList);
+updateFavoriteButton();
+renderFavorites();
+weather.append(weatherHeader, favoritesPanel, locationLabel, locationControls, cityOptions, locationError,
+    forecastStatus, currentWeather, forecastList);
 document.body.append(weather);
 
 if (forecastLocation) {
