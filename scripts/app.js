@@ -354,12 +354,32 @@ async function showLocationPopup(coords) {
     const longitude = coords.longitude.toFixed(4);
     message.textContent = `Широта ${latitude}°, долгота ${longitude}°.`;
 
+    const confirmButton = document.createElement('button');
+    confirmButton.type = 'button';
+    confirmButton.textContent = 'Да';
+    confirmButton.addEventListener('click', () => {
+        popup.remove();
+        clearLocationResults();
+        matchingCities = null;
+        cityOptions.replaceChildren();
+        locationInput.value = '';
+        showForecast({
+            name: 'Текущее местоположение',
+            latitude: coords.latitude,
+            longitude: coords.longitude
+        });
+    });
+
     const closeButton = document.createElement('button');
     closeButton.type = 'button';
     closeButton.textContent = 'Закрыть';
     closeButton.addEventListener('click', () => popup.remove());
 
-    popup.append(title, message, closeButton);
+    const actions = document.createElement('div');
+    actions.className = 'location-popup-actions';
+    actions.append(confirmButton, closeButton);
+
+    popup.append(title, message, actions);
     document.body.append(popup);
     popup.showPopover?.();
 
@@ -396,15 +416,7 @@ async function showCurrentLocation() {
         return;
     }
 
-    const { coords } = position;
-    if (!locationInput.value.trim()) {
-        showForecast({
-            name: 'Текущее местоположение',
-            latitude: coords.latitude,
-            longitude: coords.longitude
-        });
-    }
-    showLocationPopup(coords);
+    showLocationPopup(position.coords);
 }
 
 updateFavoriteButton();

@@ -112,8 +112,14 @@ button:focus-visible {
     cursor: pointer;
 }
 
-.location-popup button {
+.location-popup-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
     margin-top: 0.75rem;
+}
+
+.location-popup button {
     padding: 0.5rem 0.75rem;
 }
 
