@@ -4,7 +4,7 @@
 
 body {
     display: grid;
-    place-items: center;
+    place-items: start center;
     min-height: 100vh;
     margin: 0;
     padding: 1rem;
@@ -291,7 +291,6 @@ button:focus-visible {
 
 @media (max-width: 36rem), (max-height: 30rem) and (pointer: coarse) {
     body {
-        align-items: start;
         padding: 0.75rem;
     }
 
