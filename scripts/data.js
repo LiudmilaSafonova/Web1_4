@@ -1,19 +1,25 @@
 const weatherConditions = [
-    { codes: [0], description: 'Ясно' },
-    { codes: [1], description: 'Преимущественно ясно' },
-    { codes: [2], description: 'Переменная облачность' },
-    { codes: [3], description: 'Облачно' },
-    { codes: [45, 48], description: 'Туман' },
-    { codes: [51, 53, 55], description: 'Морось' },
-    { codes: [56, 57], description: 'Ледяная морось' },
-    { codes: [61, 63, 65], description: 'Дождь' },
-    { codes: [66, 67], description: 'Ледяной дождь' },
-    { codes: [71, 73, 75, 77], description: 'Снег' },
-    { codes: [80, 81, 82], description: 'Ливень' },
-    { codes: [85, 86], description: 'Снегопад' },
-    { codes: [95, 97], description: 'Гроза' },
-    { codes: [96, 99], description: 'Гроза с градом' }
+    { codes: [0], description: 'Ясно', icon: '☀️' },
+    { codes: [1], description: 'Преимущественно ясно', icon: '🌤️' },
+    { codes: [2], description: 'Переменная облачность', icon: '⛅' },
+    { codes: [3], description: 'Облачно', icon: '☁️' },
+    { codes: [45, 48], description: 'Туман', icon: '🌫️' },
+    { codes: [51, 53, 55], description: 'Морось', icon: '🌦️' },
+    { codes: [56, 57], description: 'Ледяная морось', icon: '🌧️' },
+    { codes: [61, 63, 65], description: 'Дождь', icon: '🌧️' },
+    { codes: [66, 67], description: 'Ледяной дождь', icon: '🌧️' },
+    { codes: [71, 73, 75, 77], description: 'Снег', icon: '❄️' },
+    { codes: [80, 81, 82], description: 'Ливень', icon: '🌧️' },
+    { codes: [85, 86], description: 'Снегопад', icon: '🌨️' },
+    { codes: [95, 97], description: 'Гроза', icon: '⛈️' },
+    { codes: [96, 99], description: 'Гроза с градом', icon: '⛈️' }
 ];
+
+const unknownWeatherCondition = { description: 'Погодные условия неизвестны', icon: '—' };
+
+function getWeatherCondition(code) {
+    return weatherConditions.find(({ codes }) => codes.includes(code)) ?? unknownWeatherCondition;
+}
 
 const locationStorageKey = 'web1_4.location';
 const favoritesStorageKey = 'web1_4.favoriteCities';
@@ -108,6 +114,7 @@ async function fetchForecast({ latitude, longitude }, signal) {
         longitude,
         current: 'temperature_2m,weather_code',
         hourly: 'temperature_2m,is_day',
+        daily: 'weather_code',
         forecast_days: forecastDays,
         timezone: 'auto'
     });
@@ -117,13 +124,17 @@ async function fetchForecast({ latitude, longitude }, signal) {
         throw new Error(`Open-Meteo HTTP ${response.status}`);
     }
 
-    const { current, hourly } = await response.json();
+    const { current, hourly, daily } = await response.json();
+    const dailyWeatherCodes = new Map(
+        (daily?.time ?? []).map((date, index) => [date, daily.weather_code?.[index]])
+    );
     const days = new Map();
 
     for (const [index, time] of hourly.time.entries()) {
         const date = time.slice(0, 10);
         if (!days.has(date)) {
-            days.set(date, { date, daytime: null, nighttime: null });
+            const condition = getWeatherCondition(dailyWeatherCodes.get(date));
+            days.set(date, { date, daytime: null, nighttime: null, condition });
         }
 
         const temperature = hourly.temperature_2m[index];
@@ -148,7 +159,6 @@ async function fetchForecast({ latitude, longitude }, signal) {
         throw new Error('Open-Meteo не вернул данные прогноза.');
     }
 
-    const condition = weatherConditions.find(({ codes }) => codes.includes(current.weather_code));
-    const currentCondition = condition?.description ?? 'Погодные условия неизвестны';
+    const currentCondition = getWeatherCondition(current.weather_code).description;
     return { currentTemperature, currentCondition, days: dailyForecast.slice(0, lastAvailableDay + 1) };
 }

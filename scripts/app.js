@@ -211,6 +211,14 @@ function createForecastCard(day, index) {
         card.append(period);
     }
 
+    const weatherIcon = document.createElement('span');
+    weatherIcon.className = 'forecast-icon';
+    weatherIcon.textContent = day.condition.icon;
+    weatherIcon.title = day.condition.description;
+    weatherIcon.setAttribute('role', 'img');
+    weatherIcon.setAttribute('aria-label', day.condition.description);
+    card.append(weatherIcon);
+
     return card;
 }
 
