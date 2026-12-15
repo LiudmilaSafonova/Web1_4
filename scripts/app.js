@@ -357,7 +357,7 @@ function showLocationPopup(location) {
 
     const message = document.createElement('p');
     message.id = 'geolocation-status';
-    message.textContent = `Ваш город — ${location.name}?`;
+    message.textContent = `Ваш город: ${location.name}?`;
 
     const confirmButton = document.createElement('button');
     confirmButton.type = 'button';
