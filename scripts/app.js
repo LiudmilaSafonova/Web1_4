@@ -119,11 +119,6 @@ function getCityKey({ id, latitude, longitude }) {
     return Number.isInteger(id) ? id : `${latitude},${longitude}`;
 }
 
-function getLocationInputValue({ label, locality, latitude, longitude }) {
-    return label || (typeof locality === 'string' && locality) ||
-        `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
-}
-
 function updateFavoriteButton() {
     const hasCity = Boolean(forecastLocation?.label);
     const isFavorite = hasCity && favoriteCities.has(getCityKey(forecastLocation));
@@ -348,13 +343,7 @@ locationInput.addEventListener('input', () => {
     }, 300);
 });
 
-async function showLocationPopup(coords) {
-    const location = {
-        name: 'Текущее местоположение',
-        latitude: coords.latitude,
-        longitude: coords.longitude
-    };
-
+function showLocationPopup(location) {
     const popup = document.createElement('section');
     popup.className = 'location-popup';
     popup.setAttribute('popover', 'auto');
@@ -368,10 +357,7 @@ async function showLocationPopup(coords) {
 
     const message = document.createElement('p');
     message.id = 'geolocation-status';
-    message.setAttribute('role', 'status');
-    const latitude = coords.latitude.toFixed(4);
-    const longitude = coords.longitude.toFixed(4);
-    message.textContent = `Широта ${latitude}°, долгота ${longitude}°.`;
+    message.textContent = `Ваш город — ${location.name}?`;
 
     const confirmButton = document.createElement('button');
     confirmButton.type = 'button';
@@ -381,14 +367,17 @@ async function showLocationPopup(coords) {
         clearLocationResults();
         matchingCities = null;
         cityOptions.replaceChildren();
-        locationInput.value = getLocationInputValue(location);
+        locationInput.value = location.name;
         showForecast(location);
     });
 
     const closeButton = document.createElement('button');
     closeButton.type = 'button';
-    closeButton.textContent = 'Закрыть';
-    closeButton.addEventListener('click', () => popup.remove());
+    closeButton.textContent = 'Указать вручную';
+    closeButton.addEventListener('click', () => {
+        popup.remove();
+        locationInput.focus();
+    });
 
     const actions = document.createElement('div');
     actions.className = 'location-popup-actions';
@@ -397,20 +386,6 @@ async function showLocationPopup(coords) {
     popup.append(title, message, actions);
     document.body.append(popup);
     popup.showPopover?.();
-
-    try {
-        const locality = await findLocality(coords);
-        if (typeof locality === 'string' && locality.trim()) {
-            location.locality = locality.trim();
-            message.textContent = location.locality;
-            if (forecastLocation === location) {
-                locationInput.value = getLocationInputValue(location);
-                saveLocation(location);
-            }
-        }
-    } catch {
-        // Если название недоступно, в окошке остаются координаты.
-    }
 }
 
 async function showCurrentLocation() {
@@ -436,7 +411,24 @@ async function showCurrentLocation() {
         return;
     }
 
-    showLocationPopup(position.coords);
+    if (forecastLocation || locationInput.value.trim()) {
+        return;
+    }
+
+    forecastStatus.textContent = 'Определяем город…';
+    const name = await findLocality(position.coords).catch(() => null);
+    if (forecastLocation || locationInput.value.trim()) {
+        return;
+    }
+
+    forecastStatus.textContent = '';
+    if (!name) {
+        locationError.textContent = 'Не удалось определить город. Укажите его вручную.';
+        return;
+    }
+
+    const { latitude, longitude } = position.coords;
+    showLocationPopup({ name, latitude, longitude });
 }
 
 updateFavoriteButton();
@@ -446,7 +438,7 @@ weather.append(weatherHeader, favoritesPanel, locationLabel, locationControls, c
 document.body.append(weather);
 
 if (forecastLocation) {
-    locationInput.value = getLocationInputValue(forecastLocation);
+    locationInput.value = forecastLocation.label || forecastLocation.name;
     showForecast(forecastLocation);
 } else {
     showCurrentLocation();

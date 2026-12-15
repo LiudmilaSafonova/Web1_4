@@ -49,7 +49,22 @@ function isValidLocation(location) {
 
 function loadSavedLocation() {
     const location = readStorage(locationStorageKey);
-    return isValidLocation(location) ? location : null;
+    if (!isValidLocation(location)) {
+        return null;
+    }
+    if (location.name !== 'Текущее местоположение') {
+        return location;
+    }
+
+    const { locality, latitude, longitude } = location;
+    const name = typeof locality === 'string' ? locality.trim() : '';
+    if (!name) {
+        return null;
+    }
+
+    const updatedLocation = { name, latitude, longitude };
+    saveLocation(updatedLocation);
+    return updatedLocation;
 }
 
 function saveLocation(location) {
@@ -78,13 +93,14 @@ async function findLocality({ latitude, longitude }) {
     const url = new URL('https://api.bigdatacloud.net/data/reverse-geocode-client');
     url.search = new URLSearchParams({ latitude, longitude, localityLanguage: 'ru' });
 
-    const response = await fetch(url);
+    const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
     if (!response.ok) {
         throw new Error(`BigDataCloud HTTP ${response.status}`);
     }
 
     const { city, locality } = await response.json();
-    return city || locality;
+    const names = [city, locality].map((name) => typeof name === 'string' ? name.trim() : '');
+    return names.find(Boolean) ?? null;
 }
 
 async function searchCities(name, signal) {
